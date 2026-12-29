@@ -58,7 +58,7 @@ const bridge = @import("webkit_to_cdp");
 //   bridge.cdp.Bridge
 ```
 
-`build.zig.zon` pins `cdp_transport` to `git+https://github.com/js-bay/cdp_transport.git#v0.1.0`.
+`build.zig.zon` pins `cdp_transport` to `git+https://github.com/js-bay/cdp_transport.git#v0.1.1`.
 
 ## Build and test
 

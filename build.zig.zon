@@ -1,12 +1,12 @@
 .{
     .name = .webkit_to_cdp,
-    .version = "0.1.0",
+    .version = "0.1.1",
     .minimum_zig_version = "0.17.0",
     .fingerprint = 0x5740dcaa8d42df8e,
     .dependencies = .{
         .cdp_transport = .{
-            .url = "git+https://github.com/js-bay/cdp_transport.git#v0.1.0",
-            .hash = "cdp_transport-0.1.0-HhXM2z-_AwDa2dvBqSCdBlSYRfTNes2u0dksR-4prixh",
+            .url = "git+https://github.com/js-bay/cdp_transport.git#v0.1.1",
+            .hash = "cdp_transport-0.1.1-HhXM2wdxBACnT_10x5GbYeAbcXEcI3Z4s94k7ieANQy4",
         },
         .state_tcas = .{
             .url = "git+https://github.com/lbb00/state_tcas.git#v0.3.1",
