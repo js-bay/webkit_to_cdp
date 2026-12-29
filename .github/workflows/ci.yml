@@ -35,6 +35,19 @@ jobs:
       - name: Run state_tcas model exploration and TLA+/ITF replay tests (Linux)
         if: runner.os == 'Linux'
         run: zig build test-state-tcas -Dstate-tcas=true --summary all
+      - name: Set up Java for TLC (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Run TLC model checker on bridge TLA+ spec (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          curl -fsSL -o tla2tools.jar https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+          echo "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8  tla2tools.jar" | sha256sum -c -
+          java -XX:+UseParallelGC -cp tla2tools.jar tlc2.TLC -workers auto -metadir /tmp/tlc-bridge -config formal/webkit_to_cdp_bridge.cfg formal/webkit_to_cdp_bridge_spec.tla
       - name: Build CLI (ReleaseSafe)
         run: zig build -Doptimize=ReleaseSafe
       - name: Run schema and conformance unit tests

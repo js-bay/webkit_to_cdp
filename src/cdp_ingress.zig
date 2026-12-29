@@ -7,6 +7,7 @@ const adapters = @import("cdp_adapters.zig");
 const protocol = @import("cdp_protocol.zig");
 const types = @import("cdp_types.zig");
 const cdp = @import("cdp.zig");
+const blackbox = @import("cdp_blackbox.zig");
 
 const Bridge = cdp.Bridge;
 
@@ -104,8 +105,18 @@ pub fn onMessage(self: *Bridge, session_id: transport.SessionId, payload: []cons
         if (params != .object) return self.replyError(session_id, id, -32602, "Invalid parameters");
         const patterns = params.object.get("patterns") orelse return self.replyError(session_id, id, -32602, "Missing patterns parameter");
         if (patterns != .array) return self.replyError(session_id, id, -32602, "patterns must be an array");
-        if (patterns.array.items.len == 0) return self.replyResult(session_id, id, .empty);
-        return self.replyError(session_id, id, -32601, "Non-empty Debugger.setBlackboxPatterns is not supported");
+        if (patterns.array.items.len > blackbox.max_patterns) return self.replyError(session_id, id, -32602, "Too many blackbox patterns");
+        for (patterns.array.items) |pattern| {
+            if (pattern != .string or pattern.string.len > blackbox.max_pattern_bytes) {
+                return self.replyError(session_id, id, -32602, "Each pattern must be a string of at most 4096 bytes");
+            }
+        }
+        if (params.object.get("skipAnonymous")) |skip| {
+            if (skip != .bool) return self.replyError(session_id, id, -32602, "skipAnonymous must be a boolean");
+            if (skip.bool) return self.replyError(session_id, id, -32601, "skipAnonymous is not supported");
+        }
+        if (id != .integer) return self.replyError(session_id, id, -32600, "Invalid request id");
+        return blackbox.replace(self, session_id, id.integer, patterns.array.items);
     }
     if (!protocol.isRelayMethod(name)) return self.localReply(session_id, id, name);
     if (std.mem.eql(u8, name, "Debugger.getScriptSource")) {
@@ -254,6 +265,7 @@ pub fn onMessage(self: *Bridge, session_id: transport.SessionId, payload: []cons
         }
     }
     const sent = self.relay.sendData(&self.target, writer.written());
+    blackbox.flushDisabled(self, session_id);
     if (!sent and std.mem.eql(u8, name, "Debugger.disable")) {
         const failed_disable = self.take(relay_id);
         var restored = false;

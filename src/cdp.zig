@@ -78,6 +78,10 @@ pub const Bridge = struct {
     frontend_mutex: wake_loop.Mutex = .{},
     sessions: std.ArrayListUnmanaged(types.Session) = .empty,
     pending: std.AutoHashMapUnmanaged(u64, types.Pending) = .empty,
+    /// One attached frontend shares the target's debugger. Values are the relay ids of confirmed additions.
+    blackbox_patterns: std.StringArrayHashMapUnmanaged(u64) = .empty,
+    blackbox_batch: ?types.BlackboxBatch = null,
+    blackbox_disable_cutoff: u64 = 0,
     url_breakpoints: std.ArrayListUnmanaged(types.UrlBreakpoint) = .empty,
     deferred_breakpoint_events: std.ArrayListUnmanaged(types.DeferredBreakpointEvent) = .empty,
     direct_breakpoint_ids: std.ArrayListUnmanaged(types.DirectBreakpointId) = .empty,

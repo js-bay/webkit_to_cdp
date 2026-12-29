@@ -190,6 +190,7 @@ pub fn removePendingEntryLocked(self: *Bridge, key: *u64, pending: *types.Pendin
 }
 
 pub fn freePending(self: *Bridge, pending: types.Pending) void {
+    if (pending.blackbox) |change| self.allocator.free(change.pattern);
     if (pending.breakpoint_script_id) |script_id| self.allocator.free(script_id);
     if (pending.direct_remove_id) |id| self.allocator.free(id);
 }

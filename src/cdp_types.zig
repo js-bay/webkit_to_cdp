@@ -79,18 +79,34 @@ pub const CallerSite = struct {
     column: i64,
 };
 
+pub const BlackboxBatch = struct {
+    id: u64,
+    session: transport.SessionId,
+    client_id: i64,
+    remaining: usize,
+    first_error: ?struct { code: i64, message: ?[]u8 } = null,
+};
+
+pub const BlackboxChange = struct {
+    batch_id: u64,
+    pattern: []u8,
+    should_blackbox: bool,
+};
+
 pub const Pending = struct {
     session: transport.SessionId = 0,
     session_generation: u64 = 0,
     client_id: i64 = 0,
     kind: MethodKind = .other,
     merge_id: u64 = 0,
+    blackbox: ?BlackboxChange = null,
     breakpoint_key: ?u64 = null,
     breakpoint_remove_aggregate: bool = false,
     disable_generation: ?u64 = null,
     disable_cutoff_key: u64 = 0,
     disable_event_cutoff: u64 = 0,
     disable_cutoff_relay_id: u64 = 0,
+    blackbox_disable_cutoff: u64 = 0,
     /// Owned by this pending request so session cleanup cannot invalidate the reply handler's script id.
     breakpoint_script_id: ?[]u8 = null,
     direct_remove_id: ?[]u8 = null,
@@ -190,6 +206,7 @@ pub const Merge = struct {
 };
 
 pub const MethodKind = enum {
+    blackbox_url,
     debugger_enable,
     set_breakpoint_by_url,
     breakpoint_replay,

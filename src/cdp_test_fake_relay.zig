@@ -70,7 +70,10 @@ pub const FakeRelay = struct {
     disconnect: std.atomic.Value(bool) = std.atomic.Value(bool).init(false),
     send_failed: bool = false,
     fail_all_sends: bool = false,
+    fail_send_containing: ?[]const u8 = null,
     fail_disable: bool = false,
+    reply_during_disable: ?*cdp.Bridge = null,
+    reply_during_evaluate: ?struct { bridge: *cdp.Bridge, json: []const u8 } = null,
     fail_direct_set: bool = false,
     fail_url_set: bool = false,
     direct_set_failure_hook: ?*const fn (*anyopaque) void = null,
@@ -135,6 +138,12 @@ pub const FakeRelay = struct {
             return false;
         }
         if (self.fail_all_sends) return false;
+        if (self.reply_during_evaluate) |reply| {
+            if (std.mem.indexOf(u8, json, "\"method\":\"Runtime.evaluate\"") != null) reply.bridge.deliver(reply.json);
+        }
+        if (self.fail_send_containing) |needle| {
+            if (std.mem.indexOf(u8, json, needle) != null) return false;
+        }
         if (self.send_failed and std.mem.indexOf(u8, json, "\"method\":\"Debugger.resume\"") != null) return false;
         if (std.mem.indexOf(u8, json, "\"method\":\"Debugger.disable\"") != null) {
             if (self.hold_disable.load(.acquire)) {
@@ -142,6 +151,13 @@ pub const FakeRelay = struct {
                 while (!self.disable_released.load(.acquire)) wake_loop.sleepMs(1);
             }
             if (self.fail_disable) return false;
+            if (self.reply_during_disable) |bridge| {
+                const command = std.json.parseFromSlice(std.json.Value, self.allocator, json, .{}) catch return false;
+                defer command.deinit();
+                var buffer: [128]u8 = undefined;
+                const reply = std.fmt.bufPrint(&buffer, "{{\"id\":{d},\"result\":{{}}}}", .{command.value.object.get("id").?.integer}) catch return false;
+                bridge.deliver(reply);
+            }
         }
         if (std.mem.indexOf(u8, json, "\"method\":\"Debugger.removeBreakpoint\"") != null) {
             self.mutex.lock();

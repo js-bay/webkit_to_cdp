@@ -18,6 +18,8 @@ pub fn disableUrlBreakpoints(self: *Bridge, session: transport.SessionId, relay_
         pending.disable_cutoff_key = cutoff_key;
         pending.disable_event_cutoff = self.deferred_breakpoint_event_sequence;
         pending.disable_cutoff_relay_id = relay_id;
+        // The disable id can be reserved before an earlier write takes the frontend lock.
+        pending.blackbox_disable_cutoff = self.next_id;
     }
     for (self.url_breakpoints.items) |*breakpoint| if (breakpoint.session == session) {
         breakpoint.remove_cancel_generation = if (breakpoint.remove_client_id != null) generation else 0;

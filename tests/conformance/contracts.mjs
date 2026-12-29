@@ -345,14 +345,15 @@ export const CONTRACT_TESTS = [
         await client.send("Debugger.enable");
         const bbEmpty = await client.send("Debugger.setBlackboxPatterns", { patterns: [] });
         assert.equal(typeof bbEmpty, "object");
-        const bbNonEmpty = await client.sendRaw("Debugger.setBlackboxPatterns", {
+        const bbNonEmpty = await client.send("Debugger.setBlackboxPatterns", {
           patterns: ["vendor\\.js$"],
         });
-        assert.equal(
-          bbNonEmpty.error?.code,
-          -32601,
-          "non-empty Debugger.setBlackboxPatterns must fail explicitly with -32601",
-        );
+        assert.deepEqual(bbNonEmpty, {});
+        const anonymous = await client.sendRaw("Debugger.setBlackboxPatterns", {
+          patterns: [], skipAnonymous: true,
+        });
+        assert.equal(anonymous.error?.code, -32601);
+        assert.deepEqual(await client.send("Debugger.setBlackboxPatterns", { patterns: [] }), {});
 
         await client.send("Runtime.evaluate", {
           expression: `function __confActive() {\n  return 99;\n}\n//# sourceURL=${url}`,
@@ -393,10 +394,17 @@ export const CONTRACT_TESTS = [
           expression: "function __bbLib(fn) { return fn(); }\n//# sourceURL=blackboxed-lib.js",
         });
         await client.send("Runtime.evaluate", {
-          expression: "function __bbUser() { debugger; return __bbLib(() => 7); }\n//# sourceURL=user-app.js",
+          expression: "function __bbUser() {\n  debugger;\n  return __bbLib(() => 7);\n}\n//# sourceURL=user-app.js",
         });
         const { paused, evalPromise } = await waitForEvalPause(client, "__bbUser()", ctx.timeoutMs);
         assert.equal(paused.params.callFrames[0].url, "user-app.js");
+        const nextPause = client.once("Debugger.paused", { timeoutMs: ctx.timeoutMs });
+        await client.send("Debugger.stepOver");
+        const callSite = await nextPause;
+        assert.equal(callSite.params.callFrames[0].location.lineNumber, 2);
+        const stepped = client.once("Debugger.paused", { timeoutMs: ctx.timeoutMs });
+        await client.send("Debugger.stepInto");
+        assert.equal((await stepped).params.callFrames[0].url, "user-app.js");
         await client.send("Debugger.resume");
         await evalPromise;
       });

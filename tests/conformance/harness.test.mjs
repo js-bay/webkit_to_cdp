@@ -207,8 +207,11 @@ async function startMockCdpServer(faults = {}) {
       return reply({});
     }
     if (method === "Debugger.setBlackboxPatterns") {
-      if (Array.isArray(params.patterns) && params.patterns.length === 0) return reply({});
-      return replyErr(-32601, "Non-empty Debugger.setBlackboxPatterns is not supported");
+      if (!Array.isArray(params.patterns) || !params.patterns.every((p) => typeof p === "string")) {
+        return replyErr(-32602, "Expected an array of strings");
+      }
+      if (params.skipAnonymous === true) return replyErr(-32601, "skipAnonymous is not supported");
+      return reply({});
     }
     if (method === "Debugger.setPauseOnExceptions") {
       pauseOnExceptions = params.state || "none";

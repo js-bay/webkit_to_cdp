@@ -6,11 +6,11 @@
     },
     {
       "name": "contract/blackbox-patterns-pause",
-      "reason": "Enable when testing against a JSC target build that enforces Debugger.setBlackboxPatterns on stack frames; verify command acceptance unconditionally."
+      "reason": "Pending Simulator verification that JSC steps past a blackboxed library into the user callback. The active contract checks command acceptance."
     },
     {
       "name": "v8/debugger/set-blackbox-patterns.js",
-      "reason": "WebKit/JSC Debugger.setShouldBlackboxURL is not yet wired; empty patterns: [] succeeds as a no-op and non-empty patterns return -32601 rather than silently succeeding."
+      "reason": "Pending Simulator verification of JSC invalid-regex errors and the V8 stepping sequence across blackboxed frames."
     },
     {
       "name": "v8/debugger/set-breakpoint-before-enabling.js",

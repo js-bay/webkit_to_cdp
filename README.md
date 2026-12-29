@@ -94,7 +94,7 @@ The harness in [src/state_tcas_bridge_harness.zig](src/state_tcas_bridge_harness
 - [formal/positive_bridge_lifecycle_trace.json](formal/positive_bridge_lifecycle_trace.json): full positive lifecycle trace covering every modeled action.
 - [formal/negative_detached_forward_trace.json](formal/negative_detached_forward_trace.json): negative counterexample trace confirming detached sessions reject normal commands.
 
-Note: CI runs the pure-Zig `state_tcas` exploration, declaration lock, syntax check, and ITF trace replay on `ubuntu-latest`. Neither TLC nor Lean 4 is executed automatically in CI, and no `.lean` proof file is included in this repository.
+Linux CI runs the pure-Zig `state_tcas` exploration, declaration lock, syntax check, and ITF trace replay. It also verifies the SHA-256 checksum of `tla2tools.jar` from `tlaplus/tlaplus` v1.8.0 and runs TLC on `formal/webkit_to_cdp_bridge_spec.tla` with `formal/webkit_to_cdp_bridge.cfg`. The project does not use Lean 4 proofs.
 
 ### Live iOS Simulator conformance
 

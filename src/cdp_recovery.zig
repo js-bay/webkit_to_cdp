@@ -9,6 +9,7 @@ const protocol = @import("cdp_protocol.zig");
 const scripts = @import("cdp_scripts.zig");
 const types = @import("cdp_types.zig");
 const cdp = @import("cdp.zig");
+const blackbox = @import("cdp_blackbox.zig");
 
 const Allocator = std.mem.Allocator;
 const Bridge = cdp.Bridge;
@@ -87,6 +88,7 @@ pub fn deinit(self: *Bridge) void {
     var pending_iterator = self.pending.iterator();
     while (pending_iterator.next()) |entry| self.freePending(entry.value_ptr.*);
     self.pending.deinit(self.allocator);
+    blackbox.clearLocked(self);
     for (self.url_breakpoints.items) |breakpoint| self.freeUrlBreakpoint(breakpoint);
     self.url_breakpoints.deinit(self.allocator);
     self.clearDeferredBreakpointEventsLocked();
@@ -406,6 +408,7 @@ pub fn handleRecoveryReply(self: *Bridge, session: transport.SessionId, object: 
 
 /// Drops the requests and merges that a closed session will never collect. Caller holds `mutex`.
 pub fn dropSessionState(self: *Bridge, id: transport.SessionId) void {
+    blackbox.clearLocked(self);
     if (self.recovery) |recovery| if (recovery.session == id) {
         self.removePendingLocked(recovery.relay_id);
         self.recovery = null;

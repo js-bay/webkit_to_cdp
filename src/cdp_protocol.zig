@@ -217,7 +217,7 @@ pub fn postProcessReply(allocator: Allocator, object: std.json.ObjectMap, kind: 
                 if (descriptors.* == .array) try normalizePropertyDescriptors(allocator, &descriptors.array);
             }
         },
-        .resume_like, .other, .set_breakpoint_by_url, .direct_set_breakpoint, .breakpoint_replay, .remove_breakpoint, .breakpoint_remove, .debugger_disable, .recovery_resume => {},
+        .resume_like, .other, .set_breakpoint_by_url, .direct_set_breakpoint, .breakpoint_replay, .remove_breakpoint, .breakpoint_remove, .debugger_disable, .recovery_resume, .blackbox_url => {},
     }
     return object;
 }

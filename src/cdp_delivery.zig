@@ -7,6 +7,7 @@ const adapters = @import("cdp_adapters.zig");
 const protocol = @import("cdp_protocol.zig");
 const types = @import("cdp_types.zig");
 const cdp = @import("cdp.zig");
+const blackbox = @import("cdp_blackbox.zig");
 
 const Allocator = std.mem.Allocator;
 const Bridge = cdp.Bridge;
@@ -58,13 +59,14 @@ pub fn deliver(self: *Bridge, data: []const u8) void {
             return;
         },
     };
-    const pending = self.take(relay_id) orelse {
+    var pending = self.take(relay_id) orelse {
         adapters.logDrop("relay reply for an unknown or already answered id");
         return;
     };
     defer self.freePending(pending);
     if (builtin.is_test) if (cdp.test_pending_reply_hook) |hook| hook(cdp.test_pending_reply_hook_context.?);
     if (pending.session != 0 and !self.isCurrentSessionGeneration(pending.session, pending.session_generation)) return;
+    if (pending.kind == .blackbox_url) return blackbox.finish(self, relay_id, &pending, object);
     if (pending.kind == .breakpoint_remove) {
         if (pending.breakpoint_key) |key| {
             const outcome = self.handleBreakpointRemoveReply(key, object);
@@ -78,6 +80,7 @@ pub fn deliver(self: *Bridge, data: []const u8) void {
     }
     if (pending.kind == .debugger_disable) {
         const confirmed = if (object.get("result")) |result| result == .object and object.get("error") == null else false;
+        if (confirmed) blackbox.disable(self, pending);
         self.handleDebuggerDisableReply(pending.session, pending.session_generation, pending.disable_generation orelse 0, pending.disable_cutoff_key, pending.disable_event_cutoff, pending.disable_cutoff_relay_id, object);
         if (!confirmed) {
             self.replyError(pending.session, .{ .integer = pending.client_id }, -32000, "Debugger.disable was not confirmed by the relay");
