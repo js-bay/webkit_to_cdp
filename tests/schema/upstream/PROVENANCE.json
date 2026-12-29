@@ -1,0 +1,60 @@
+{
+  "fetchedAt": "2026-12-29",
+  "sources": [
+    {
+      "name": "ChromeDevTools/devtools-protocol",
+      "commitSha": "95a78c6e647ef8d6710009e148bc172927e5f676",
+      "commitDate": "2026-11-18T04:30:22Z",
+      "commitUrl": "https://github.com/ChromeDevTools/devtools-protocol/commit/95a78c6e647ef8d6710009e148bc172927e5f676",
+      "license": "BSD-3-Clause",
+      "licenseFile": "LICENSE.devtools-protocol",
+      "licenseUrl": "https://github.com/ChromeDevTools/devtools-protocol/blob/95a78c6e647ef8d6710009e148bc172927e5f676/LICENSE",
+      "redistributed": true,
+      "files": [
+        {
+          "local": "js_protocol.json",
+          "repoPath": "json/js_protocol.json",
+          "url": "https://raw.githubusercontent.com/ChromeDevTools/devtools-protocol/95a78c6e647ef8d6710009e148bc172927e5f676/json/js_protocol.json",
+          "sha256": "cd77c2c629bd3ca2901ea6634ba8a29fdfd4fff35d0ec63d6f21904007b5a0a6"
+        }
+      ]
+    },
+    {
+      "name": "WebKit/WebKit",
+      "commitSha": "47df3ba571b270326685e79296d6c56334bd2f72",
+      "commitDate": "2026-12-23T10:17:49Z",
+      "commitUrl": "https://github.com/WebKit/WebKit/commit/47df3ba571b270326685e79296d6c56334bd2f72",
+      "license": "LGPL-2.0 (see Source/JavaScriptCore/COPYING.LIB)",
+      "licenseUrl": "https://github.com/WebKit/WebKit/blob/47df3ba571b270326685e79296d6c56334bd2f72/Source/JavaScriptCore/COPYING.LIB",
+      "redistributed": false,
+      "cacheDir": ".cache/webkit",
+      "fetchScript": "scripts/fetch-webkit-schema.mjs",
+      "files": [
+        {
+          "local": ".cache/webkit/Runtime.json",
+          "repoPath": "Source/JavaScriptCore/inspector/protocol/Runtime.json",
+          "url": "https://raw.githubusercontent.com/WebKit/WebKit/47df3ba571b270326685e79296d6c56334bd2f72/Source/JavaScriptCore/inspector/protocol/Runtime.json",
+          "sha256": "88061a04a1e3d878524a3aa4113c603015dd83b0b5e1b75a81c35111b48c2765"
+        },
+        {
+          "local": ".cache/webkit/Debugger.json",
+          "repoPath": "Source/JavaScriptCore/inspector/protocol/Debugger.json",
+          "url": "https://raw.githubusercontent.com/WebKit/WebKit/47df3ba571b270326685e79296d6c56334bd2f72/Source/JavaScriptCore/inspector/protocol/Debugger.json",
+          "sha256": "0c90f53d52a3a0e5039d89d78d4c82b411ccb32a5417535b55b55707bef78d15"
+        },
+        {
+          "local": ".cache/webkit/Console.json",
+          "repoPath": "Source/JavaScriptCore/inspector/protocol/Console.json",
+          "url": "https://raw.githubusercontent.com/WebKit/WebKit/47df3ba571b270326685e79296d6c56334bd2f72/Source/JavaScriptCore/inspector/protocol/Console.json",
+          "sha256": "19c4c22e5cf527384a19af3d0eb92a8ab0beeca69ed9cf2a1d2c8b21498c5334"
+        },
+        {
+          "local": ".cache/webkit/Inspector.json",
+          "repoPath": "Source/JavaScriptCore/inspector/protocol/Inspector.json",
+          "url": "https://raw.githubusercontent.com/WebKit/WebKit/47df3ba571b270326685e79296d6c56334bd2f72/Source/JavaScriptCore/inspector/protocol/Inspector.json",
+          "sha256": "2dad6f016073885ecd7a7946c35586805a963e56ab0524176482b3be3e0a55d9"
+        }
+      ]
+    }
+  ]
+}

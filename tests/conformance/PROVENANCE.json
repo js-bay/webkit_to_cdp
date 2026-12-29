@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "upstreamSuites": [
+    {
+      "path": "v8/debugger/basic-round-trip.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/debugger/basic-round-trip.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/basic-round-trip.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/basic-round-trip.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "9a2698fe80a17a57324d9cf108f0d9e42d4415f44eadce8240d4711ea66d3254",
+      "bytes": 679,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/debugger/break-on-debugger-stmt.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/debugger/break-on-debugger-stmt.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/break-on-debugger-stmt.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/break-on-debugger-stmt.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "e392b08729d1dbdb47e7f2bc1377001469eccfabe002316db856485a6562070f",
+      "bytes": 760,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/debugger/call-frame-url.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/debugger/call-frame-url.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/call-frame-url.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/call-frame-url.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "729b48307fa3d07ffa27b0ca71f68630b64b1ae0033742a9a6ba2707404fd034",
+      "bytes": 756,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/debugger/remove-breakpoint-at-breakpoint.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/debugger/remove-breakpoint-at-breakpoint.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/remove-breakpoint-at-breakpoint.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/remove-breakpoint-at-breakpoint.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "c8bea7db11a0dcef1ae0294ec24015c86996d4b86f3e80f946c3b49e6815894a",
+      "bytes": 1152,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/debugger/set-breakpoint-before-enabling.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/debugger/set-breakpoint-before-enabling.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/set-breakpoint-before-enabling.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/set-breakpoint-before-enabling.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "0ca9c0d062e2c18dfd97822f513c3c222704466cf8b8c3acec6947cf19234a3e",
+      "bytes": 1282,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/debugger/set-blackbox-patterns.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/debugger/set-blackbox-patterns.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/set-blackbox-patterns.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/debugger/set-blackbox-patterns.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "58c079377cd48642e3f322f179948729d6e75ab28f7345c8181a0dfe7bf96345",
+      "bytes": 1529,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/runtime/evaluate-empty-stack.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/runtime/evaluate-empty-stack.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/runtime/evaluate-empty-stack.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/runtime/evaluate-empty-stack.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "aa2daeb4e5d60466547d18a55f507bcf3dc9e1e54c8af4b130b92599ae9c2020",
+      "bytes": 573,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/runtime/release-object.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/runtime/release-object.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/runtime/release-object.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/runtime/release-object.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "8d56ac7fac53ba338d496684cdaf1a17f391add18caca13cd17c977805b22f17",
+      "bytes": 3471,
+      "modifications": "none (unmodified verbatim copy)"
+    },
+    {
+      "path": "v8/runtime/evaluate-unserializable.js",
+      "repository": "v8/v8",
+      "commit": "49b56c37929648d82c9aae8819646c1eb019bbaa",
+      "upstreamPath": "test/inspector/runtime/evaluate-unserializable.js",
+      "url": "https://github.com/v8/v8/blob/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/runtime/evaluate-unserializable.js",
+      "rawUrl": "https://raw.githubusercontent.com/v8/v8/49b56c37929648d82c9aae8819646c1eb019bbaa/test/inspector/runtime/evaluate-unserializable.js",
+      "license": "BSD-3-Clause",
+      "licenseFile": "v8/LICENSE",
+      "sha256": "01bfde0c953acf671f24187322bc24b77673b4d03a39df00b20fb4514cf474f0",
+      "bytes": 658,
+      "modifications": "none (unmodified verbatim copy)"
+    }
+  ],
+  "contractReferences": [
+    {
+      "repository": "nodejs/node",
+      "area": "test/sequential/test-inspector-*",
+      "license": "MIT",
+      "usedFor": "Design reference for compact HTTP discovery, single-client, reconnect, and debugger contract cases in contracts.mjs (clean-room implementation, no verbatim code copied)."
+    },
+    {
+      "repository": "oven-sh/bun",
+      "area": "test/cli/inspect/inspect.test.ts",
+      "license": "MIT",
+      "usedFor": "Design reference for compact WebSocket attach, Runtime/Debugger evaluate, and breakpoint contract cases in contracts.mjs (clean-room implementation, no verbatim code copied)."
+    }
+  ]
+}

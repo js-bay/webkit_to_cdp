@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch pinned WebKit protocol schemas
+        run: node scripts/fetch-webkit-schema.mjs
+      - name: Check Zig formatting
+        run: zig build test-fmt
+      - name: Run Zig tests (ReleaseSafe)
+        run: zig build test -Doptimize=ReleaseSafe --summary all
+      - name: Run Zig tests (Debug, Linux)
+        if: runner.os == 'Linux'
+        run: zig build test --summary all
+      - name: Build CLI (ReleaseSafe)
+        run: zig build -Doptimize=ReleaseSafe
+      - name: Run schema and conformance unit tests
+        run: node --test tests/schema/validator.test.mjs tests/conformance/harness.test.mjs
+      - name: Check dual protocol mapping baseline
+        run: node scripts/validate-protocol.mjs --check-mapping --strict-mapping

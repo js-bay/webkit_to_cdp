@@ -1,0 +1,24 @@
+{
+  "skips": [
+    {
+      "name": "v8/runtime/evaluate-unserializable.js",
+      "reason": "JSC remote inspector serializes special numeric values differently from V8 unserializableValue fields (NaN/Infinity/-0)."
+    },
+    {
+      "name": "contract/blackbox-patterns-pause",
+      "reason": "Enable when testing against a JSC target build that enforces Debugger.setBlackboxPatterns on stack frames; verify command acceptance unconditionally."
+    },
+    {
+      "name": "v8/debugger/set-blackbox-patterns.js",
+      "reason": "WebKit/JSC Debugger.setShouldBlackboxURL is not yet wired; empty patterns: [] succeeds as a no-op and non-empty patterns return -32601 rather than silently succeeding."
+    },
+    {
+      "name": "v8/debugger/set-breakpoint-before-enabling.js",
+      "reason": "The bridge intentionally retains Debugger.setBreakpointByUrl requests sent before script parse/enable and replies with a pending breakpointId; V8 expects an error until Debugger.enable."
+    },
+    {
+      "name": "v8/runtime/release-object.js",
+      "reason": "Intentionally sends invalid empty params ({}) to Runtime.releaseObject and Runtime.releaseObjectGroup to test V8 error text; fails strict c2s CDP 1.3 schema validation. Positive lifecycle coverage lives in contract/runtime-release-object-lifecycle."
+    }
+  ]
+}

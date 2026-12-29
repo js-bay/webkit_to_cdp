@@ -1,0 +1,355 @@
+{
+  "description": "Pinned dual CDP 1.3 vs WebKit JSC mapping drift baseline. Regenerate only after reviewing intended protocol mapping changes.",
+  "knownDiffs": {
+    "cdpOnlyRelayCommands": "Commands in src/cdp_protocol.zig defined in CDP 1.3 but absent from WebKit JSC schemas (handled/adapted locally or forwarded with compatibility behavior).",
+    "webkitOnlyRelayCommands": "Debugger.setAsyncStackTraceDepth is WebKit-only (CDP equivalent is Debugger.setAsyncCallStackDepth).",
+    "executionContextIdOnEvaluate": "src/cdp_protocol.zig injects executionContextId into Runtime.evaluate responses; not in CDP 1.3 schema.",
+    "unmappedWebKitScopeTypes": "functionName is present in WebKit Debugger.Scope.type enum without an explicit rewrite rule in src/cdp_delivery.zig.",
+    "parameterAndReturnTranslations": "silent->doNotPauseOnExceptionsAndMuteConsole, condition->options.condition, wasThrown->exceptionDetails, properties->result, and debuggerId injection are intentional bridge translations."
+  },
+  "cdpVersion": {
+    "major": "1",
+    "minor": "3"
+  },
+  "relayCount": 30,
+  "relayCoverage": {
+    "both": [
+      "Debugger.continueToLocation",
+      "Debugger.disable",
+      "Debugger.enable",
+      "Debugger.evaluateOnCallFrame",
+      "Debugger.getScriptSource",
+      "Debugger.pause",
+      "Debugger.removeBreakpoint",
+      "Debugger.resume",
+      "Debugger.searchInContent",
+      "Debugger.setBreakpoint",
+      "Debugger.setBreakpointByUrl",
+      "Debugger.setBreakpointsActive",
+      "Debugger.setPauseOnExceptions",
+      "Debugger.stepInto",
+      "Debugger.stepOut",
+      "Debugger.stepOver",
+      "Runtime.callFunctionOn",
+      "Runtime.disable",
+      "Runtime.enable",
+      "Runtime.evaluate",
+      "Runtime.getProperties",
+      "Runtime.releaseObject",
+      "Runtime.releaseObjectGroup"
+    ],
+    "cdpOnly": [
+      "Debugger.getPossibleBreakpoints",
+      "Debugger.setAsyncCallStackDepth",
+      "Debugger.setBreakpointOnFunctionCall",
+      "Debugger.setInstrumentationBreakpoint",
+      "Runtime.discardConsoleEntries",
+      "Runtime.getIsolateId"
+    ],
+    "webkitOnly": [
+      "Debugger.setAsyncStackTraceDepth"
+    ],
+    "neither": []
+  },
+  "parameterDrifts": {
+    "Debugger.evaluateOnCallFrame": {
+      "keys": [
+        "callFrameId",
+        "emulateUserGesture",
+        "expression",
+        "generatePreview",
+        "includeCommandLineAPI",
+        "objectGroup",
+        "returnByValue"
+      ],
+      "missingInCdp": [
+        "emulateUserGesture"
+      ],
+      "missingInWebKit": [],
+      "cdpParamsNotInKeysOrWebKit": [
+        "scopeNumber",
+        "silent",
+        "throwOnSideEffect",
+        "timeout"
+      ],
+      "webkitParamsNotInCdp": [
+        "doNotPauseOnExceptionsAndMuteConsole",
+        "emulateUserGesture",
+        "saveResult"
+      ],
+      "requiredCdpMissingFromKeys": [],
+      "requiredWebKitMissingFromKeys": []
+    },
+    "Runtime.callFunctionOn": {
+      "keys": [
+        "arguments",
+        "awaitPromise",
+        "doNotPauseOnExceptionsAndMuteConsole",
+        "emulateUserGesture",
+        "functionDeclaration",
+        "generatePreview",
+        "objectGroup",
+        "objectId",
+        "returnByValue"
+      ],
+      "missingInCdp": [
+        "doNotPauseOnExceptionsAndMuteConsole",
+        "emulateUserGesture"
+      ],
+      "missingInWebKit": [
+        "objectGroup"
+      ],
+      "cdpParamsNotInKeysOrWebKit": [
+        "executionContextId",
+        "serializationOptions",
+        "silent",
+        "throwOnSideEffect",
+        "uniqueContextId",
+        "userGesture"
+      ],
+      "webkitParamsNotInCdp": [
+        "doNotPauseOnExceptionsAndMuteConsole",
+        "emulateUserGesture"
+      ],
+      "requiredCdpMissingFromKeys": [],
+      "requiredWebKitMissingFromKeys": []
+    },
+    "Runtime.evaluate": {
+      "keys": [
+        "awaitPromise",
+        "contextId",
+        "doNotPauseOnExceptionsAndMuteConsole",
+        "emulateUserGesture",
+        "expression",
+        "generatePreview",
+        "includeCommandLineAPI",
+        "objectGroup",
+        "returnByValue",
+        "throwOnSideEffect",
+        "timeout",
+        "uniqueContextId",
+        "userGesture"
+      ],
+      "missingInCdp": [
+        "doNotPauseOnExceptionsAndMuteConsole",
+        "emulateUserGesture"
+      ],
+      "missingInWebKit": [
+        "awaitPromise",
+        "throwOnSideEffect",
+        "timeout",
+        "uniqueContextId",
+        "userGesture"
+      ],
+      "cdpParamsNotInKeysOrWebKit": [
+        "allowUnsafeEvalBlockedByCSP",
+        "disableBreaks",
+        "replMode",
+        "serializationOptions",
+        "silent"
+      ],
+      "webkitParamsNotInCdp": [
+        "doNotPauseOnExceptionsAndMuteConsole",
+        "emulateUserGesture",
+        "saveResult"
+      ],
+      "requiredCdpMissingFromKeys": [],
+      "requiredWebKitMissingFromKeys": []
+    },
+    "Runtime.getProperties": {
+      "keys": [
+        "accessorPropertiesOnly",
+        "generatePreview",
+        "nonIndexedPropertiesOnly",
+        "objectId",
+        "ownProperties"
+      ],
+      "missingInCdp": [],
+      "missingInWebKit": [
+        "accessorPropertiesOnly",
+        "nonIndexedPropertiesOnly"
+      ],
+      "cdpParamsNotInKeysOrWebKit": [],
+      "webkitParamsNotInCdp": [
+        "fetchCount",
+        "fetchStart"
+      ],
+      "requiredCdpMissingFromKeys": [],
+      "requiredWebKitMissingFromKeys": []
+    }
+  },
+  "returnDrifts": {
+    "Debugger.enable": {
+      "cdpReturns": [
+        "debuggerId"
+      ],
+      "webkitReturns": [],
+      "cdpOnly": [
+        "debuggerId"
+      ],
+      "webkitOnly": []
+    },
+    "Debugger.evaluateOnCallFrame": {
+      "cdpReturns": [
+        "exceptionDetails",
+        "result"
+      ],
+      "webkitReturns": [
+        "result",
+        "savedResultIndex",
+        "wasThrown"
+      ],
+      "cdpOnly": [
+        "exceptionDetails"
+      ],
+      "webkitOnly": [
+        "savedResultIndex",
+        "wasThrown"
+      ]
+    },
+    "Runtime.callFunctionOn": {
+      "cdpReturns": [
+        "exceptionDetails",
+        "result"
+      ],
+      "webkitReturns": [
+        "result",
+        "wasThrown"
+      ],
+      "cdpOnly": [
+        "exceptionDetails"
+      ],
+      "webkitOnly": [
+        "wasThrown"
+      ]
+    },
+    "Runtime.evaluate": {
+      "cdpReturns": [
+        "exceptionDetails",
+        "result"
+      ],
+      "webkitReturns": [
+        "result",
+        "savedResultIndex",
+        "wasThrown"
+      ],
+      "cdpOnly": [
+        "exceptionDetails"
+      ],
+      "webkitOnly": [
+        "savedResultIndex",
+        "wasThrown"
+      ]
+    },
+    "Runtime.getProperties": {
+      "cdpReturns": [
+        "exceptionDetails",
+        "internalProperties",
+        "privateProperties",
+        "result"
+      ],
+      "webkitReturns": [
+        "internalProperties",
+        "properties"
+      ],
+      "cdpOnly": [
+        "exceptionDetails",
+        "privateProperties",
+        "result"
+      ],
+      "webkitOnly": [
+        "properties"
+      ]
+    }
+  },
+  "breakpointConditionDrift": {
+    "Debugger.continueToLocation": {
+      "cdpHasCondition": false,
+      "webkitHasCondition": false,
+      "webkitHasOptions": false
+    },
+    "Debugger.setBreakpoint": {
+      "cdpHasCondition": true,
+      "webkitHasCondition": false,
+      "webkitHasOptions": true
+    },
+    "Debugger.setBreakpointByUrl": {
+      "cdpHasCondition": true,
+      "webkitHasCondition": false,
+      "webkitHasOptions": true
+    }
+  },
+  "rewrites": {
+    "silentToDoNotPause": true,
+    "conditionToOptions": true,
+    "stripsContextId": true,
+    "stripsUniqueContextId": true,
+    "injectsDebuggerId": true,
+    "injectsExecutionContextId": true,
+    "wasThrownToExceptionDetails": true,
+    "propertiesToResult": true
+  },
+  "scopeTypeDiff": {
+    "cdpOnly": [
+      "block",
+      "eval",
+      "local",
+      "module",
+      "script",
+      "wasm-expression-stack"
+    ],
+    "webkitOnly": [
+      "functionName",
+      "globalLexicalEnvironment",
+      "nestedLexical"
+    ],
+    "bridgeMappings": {
+      "closure": "local (first closure only)",
+      "globalLexicalEnvironment": "script",
+      "nestedLexical": "block"
+    },
+    "unmappedWebKitOnly": [
+      "functionName"
+    ]
+  },
+  "pauseReasonDiff": {
+    "cdpOnly": [
+      "EventListener",
+      "OOM",
+      "XHR",
+      "ambiguous",
+      "debugCommand",
+      "instrumentation",
+      "promiseRejection",
+      "step"
+    ],
+    "webkitOnly": [
+      "AnimationFrame",
+      "BlackboxedScript",
+      "Breakpoint",
+      "DebuggerStatement",
+      "FunctionCall",
+      "Interval",
+      "Listener",
+      "Microtask",
+      "PauseOnNextStatement",
+      "Timeout",
+      "URL"
+    ]
+  },
+  "callFrameDiff": {
+    "cdpOnly": [
+      "canBeRestarted",
+      "functionLocation",
+      "returnValue",
+      "url"
+    ],
+    "webkitOnly": [
+      "isTailDeleted"
+    ]
+  },
+  "executionContextEvent": {
+    "inCdp": true,
+    "inWebKit": true
+  }
+}
