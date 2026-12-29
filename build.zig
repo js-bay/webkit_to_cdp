@@ -4,6 +4,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
     const tsan = b.option(bool, "tsan", "Build tests with ThreadSanitizer") orelse false;
+    const state_tcas_enabled = b.option(bool, "state-tcas", "Enable state_tcas model exploration and TLA+/ITF replay tests") orelse false;
 
     const cdp_transport_dep = b.dependency("cdp_transport", .{
         .target = target,
@@ -57,6 +58,42 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run plist, WebKit Inspector Relay, CDP bridge, and CLI tests");
     test_step.dependOn(&run_lib_tests.step);
     test_step.dependOn(&run_exe_tests.step);
+
+    const fuzz_tests = b.addTest(.{
+        .root_module = lib_mod,
+        .filters = &.{"fuzz "},
+    });
+    const run_fuzz_tests = b.addRunArtifact(fuzz_tests);
+    b.step("fuzz", "Run fuzz seed tests").dependOn(&run_fuzz_tests.step);
+
+    const test_state_tcas_step = b.step("test-state-tcas", "Run state_tcas model exploration and TLA+/ITF trace replay tests");
+    if (state_tcas_enabled) {
+        if (b.lazyDependency("state_tcas", .{
+            .target = target,
+            .optimize = optimize,
+        })) |state_tcas_dep| {
+            const state_tcas_tests = b.addTest(.{
+                .root_module = b.createModule(.{
+                    .root_source_file = b.path("src/state_tcas_bridge_harness.zig"),
+                    .target = target,
+                    .optimize = optimize,
+                    .link_libc = true,
+                    .sanitize_thread = if (tsan) true else null,
+                    .imports = &.{
+                        .{ .name = "webkit_to_cdp", .module = lib_mod },
+                        .{ .name = "cdp_transport", .module = cdp_transport_mod },
+                        .{ .name = "state_tcas", .module = state_tcas_dep.module("state_tcas") },
+                    },
+                }),
+            });
+            const run_state_tcas_tests = b.addRunArtifact(state_tcas_tests);
+            run_state_tcas_tests.setCwd(b.path("."));
+            test_state_tcas_step.dependOn(&run_state_tcas_tests.step);
+        }
+    } else {
+        const fail_step = b.addFail("test-state-tcas requires -Dstate-tcas=true");
+        test_state_tcas_step.dependOn(&fail_step.step);
+    }
 
     const check_tests = b.step("check-tests", "Compile library, CLI, and tests for the selected target");
     check_tests.dependOn(&lib_tests.step);

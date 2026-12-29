@@ -70,6 +70,42 @@ zig build check-tests
 
 `zig build test` exercises the binary plist codec, relay UUID/discovery/client paths, and the full CDP translation state machine (breakpoint replay, aggregate URL removal timeouts, state budgets, deferred event ordering, disable races, pause OOM recovery, session lifecycle, and `Bridge.detach`) using a scripted relay and recording frontend.
 
+### Fuzz seed tests
+
+```sh
+zig build fuzz --summary all
+```
+
+`zig build fuzz` runs the `fuzz ` filtered seed tests inside `src/root.zig`. CI runs this seed pass on `ubuntu-latest`.
+
+### Formal model checking and TLA+/ITF trace replay (`state_tcas`)
+
+`state_tcas` is declared as a lazy dependency in `build.zig.zon` (`git+https://github.com/lbb00/state_tcas.git#v0.3.1`), so normal consumers never fetch it unless `-Dstate-tcas=true` is passed:
+
+```sh
+zig build test-state-tcas -Dstate-tcas=true --summary all
+```
+
+The harness in [src/state_tcas_bridge_harness.zig](src/state_tcas_bridge_harness.zig) drives the real `cdp.Bridge` with bounded `state_tcas.explore.dfsKeyed` exploration and `state_tcas.tla` declaration locking / ITF trace replay over:
+
+- [formal/webkit_to_cdp_bridge_model.tla](formal/webkit_to_cdp_bridge_model.tla): locked action, state, and bound declarations.
+- [formal/webkit_to_cdp_bridge_spec.tla](formal/webkit_to_cdp_bridge_spec.tla): transition specification for single active session, `UrlBreakpoint` replay, timed-out aggregate removal (`cleanup_failed`), confirmed `Debugger.disable`, explicit `Bridge.detach` idempotency, late relay suppression, and socket close.
+- [formal/webkit_to_cdp_bridge.cfg](formal/webkit_to_cdp_bridge.cfg): TLC invariant configuration.
+- [formal/positive_bridge_lifecycle_trace.json](formal/positive_bridge_lifecycle_trace.json): full positive lifecycle trace covering every modeled action.
+- [formal/negative_detached_forward_trace.json](formal/negative_detached_forward_trace.json): negative counterexample trace confirming detached sessions reject normal commands.
+
+Note: CI runs the pure-Zig `state_tcas` exploration, declaration lock, syntax check, and ITF trace replay on `ubuntu-latest`. Neither TLC nor Lean 4 is executed automatically in CI, and no `.lean` proof file is included in this repository.
+
+### Live iOS Simulator conformance
+
+[.github/workflows/simulator-conformance.yml](.github/workflows/simulator-conformance.yml) provides a manual (`workflow_dispatch`) and weekly scheduled workflow on `macos-latest` that probes for a booted iOS Simulator exposing `RWI_LISTEN_SOCKET` (or an explicit `rwi_socket` input), launches `webkit-to-cdp` on port `9333` (configurable), and runs:
+
+```sh
+node tests/conformance/run-conformance.mjs --port 9333 --validate-schema
+```
+
+If no booted Simulator and `RWI_LISTEN_SOCKET` are available on the runner, the workflow skips cleanly and records setup instructions in the job summary.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,204 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "description": "Positive webkit_to_cdp Bridge lifecycle covering single session, URL breakpoint replay, removal timeout without double-answer, confirmed disable cleanup, explicit Bridge.detach idempotency, late relay suppression, and socket close."
+  },
+  "vars": [
+    "state",
+    "active_sessions",
+    "did_close",
+    "bp_state",
+    "cleanup_failed",
+    "remove_replies",
+    "disable_pending"
+  ],
+  "states": [
+    {
+      "#meta": { "index": 0 },
+      "action": "init",
+      "state": "disconnected",
+      "active_sessions": 0,
+      "did_close": 0,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 1 },
+      "action": "open_session",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 2 },
+      "action": "open_second_session",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 3 },
+      "action": "set_url_bp",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "pending_init",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 4 },
+      "action": "url_bp_initial_reply_empty_locs",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "ready_replay",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 5 },
+      "action": "script_parsed",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "replaying",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 6 },
+      "action": "bp_replay_reply",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "active_with_alias",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 7 },
+      "action": "remove_url_bp",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "removing",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 8 },
+      "action": "remove_timeout",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "cleanup_failed",
+      "cleanup_failed": true,
+      "remove_replies": 1,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 9 },
+      "action": "remove_alias_reply",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "cleanup_failed",
+      "cleanup_failed": true,
+      "remove_replies": 1,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 10 },
+      "action": "disable_debugger",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "disabling",
+      "cleanup_failed": true,
+      "remove_replies": 1,
+      "disable_pending": true
+    },
+    {
+      "#meta": { "index": 11 },
+      "action": "disable_confirm",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 1,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 12 },
+      "action": "explicit_detach",
+      "state": "detached",
+      "active_sessions": 0,
+      "did_close": 1,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 1,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 13 },
+      "action": "send_cmd_while_detached",
+      "state": "detached",
+      "active_sessions": 0,
+      "did_close": 1,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 1,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 14 },
+      "action": "late_relay_reply",
+      "state": "detached",
+      "active_sessions": 0,
+      "did_close": 1,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 1,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 15 },
+      "action": "late_relay_event",
+      "state": "detached",
+      "active_sessions": 0,
+      "did_close": 1,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 1,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 16 },
+      "action": "socket_close",
+      "state": "disconnected",
+      "active_sessions": 0,
+      "did_close": 1,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 1,
+      "disable_pending": false
+    }
+  ]
+}

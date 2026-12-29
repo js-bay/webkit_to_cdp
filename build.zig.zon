@@ -8,6 +8,11 @@
             .url = "git+https://github.com/js-bay/cdp_transport.git#v0.1.0",
             .hash = "cdp_transport-0.1.0-HhXM2z-_AwDa2dvBqSCdBlSYRfTNes2u0dksR-4prixh",
         },
+        .state_tcas = .{
+            .url = "git+https://github.com/lbb00/state_tcas.git#v0.3.1",
+            .hash = "state_tcas-0.3.1-4jw0KOc_BwDoNgKW5lFxvB6MrNbAzuu-llwW9K6VyGcN",
+            .lazy = true,
+        },
     },
     .paths = .{
         "LICENSE",
@@ -16,6 +21,7 @@
         "build.zig",
         "build.zig.zon",
         "docs",
+        "formal",
         "src",
     },
 }

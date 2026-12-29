@@ -1,0 +1,116 @@
+name: Simulator Conformance
+
+on:
+  workflow_dispatch:
+    inputs:
+      rwi_socket:
+        description: "Explicit RWI_LISTEN_SOCKET path or tcp://host:port (optional)"
+        required: false
+        type: string
+        default: ""
+      application:
+        description: "Relay application name passed to --application (optional)"
+        required: false
+        type: string
+        default: ""
+      target:
+        description: "JavaScript target title passed to --target (optional)"
+        required: false
+        type: string
+        default: ""
+      port:
+        description: "Loopback CDP port for webkit-to-cdp"
+        required: false
+        type: string
+        default: "9333"
+  schedule:
+    - cron: "0 4 * * 1"
+
+jobs:
+  conformance:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch pinned WebKit protocol schemas
+        run: node scripts/fetch-webkit-schema.mjs
+      - name: Probe booted iOS Simulator and RWI_LISTEN_SOCKET
+        id: probe
+        shell: bash
+        run: |
+          socket="${{ inputs.rwi_socket }}"
+          if [[ -z "$socket" && -n "${RWI_LISTEN_SOCKET:-}" ]]; then
+            socket="$RWI_LISTEN_SOCKET"
+          fi
+          if [[ -z "$socket" ]]; then
+            booted="$(xcrun simctl list devices booted 2>/dev/null | grep -E '\(Booted\)' || true)"
+            if [[ -n "$booted" ]]; then
+              socket="$(xcrun simctl getenv booted RWI_LISTEN_SOCKET 2>/dev/null || true)"
+            fi
+          fi
+          if [[ -z "$socket" ]]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Simulator conformance skipped"
+              echo ""
+              echo "No booted iOS Simulator exposing \`RWI_LISTEN_SOCKET\` (or explicit \`rwi_socket\` input) was found on this runner."
+              echo ""
+              echo "To run manually on a host with a booted iOS Simulator and an inspectable JSC target:"
+              echo ""
+              echo '```sh'
+              echo 'zig build -Doptimize=ReleaseSafe'
+              echo 'node scripts/fetch-webkit-schema.mjs'
+              echo 'zig-out/bin/webkit-to-cdp --socket "$RWI_LISTEN_SOCKET" --port 9333 &'
+              echo 'BRIDGE_PID=$!'
+              echo 'node tests/conformance/run-conformance.mjs --port 9333 --validate-schema'
+              echo 'kill "$BRIDGE_PID"'
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Skipped live Simulator conformance: no booted Simulator or RWI_LISTEN_SOCKET available."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "socket=$socket" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build CLI (ReleaseSafe)
+        if: steps.probe.outputs.available == 'true'
+        run: zig build -Doptimize=ReleaseSafe
+      - name: Run conformance suite against Simulator relay
+        if: steps.probe.outputs.available == 'true'
+        shell: bash
+        env:
+          RWI_SOCKET: ${{ steps.probe.outputs.socket }}
+          BRIDGE_APP: ${{ inputs.application }}
+          BRIDGE_TARGET: ${{ inputs.target }}
+          CDP_PORT: ${{ inputs.port || '9333' }}
+        run: |
+          args=(--socket "$RWI_SOCKET" --port "$CDP_PORT")
+          if [[ -n "$BRIDGE_APP" ]]; then
+            args+=(--application "$BRIDGE_APP")
+          fi
+          if [[ -n "$BRIDGE_TARGET" ]]; then
+            args+=(--target "$BRIDGE_TARGET")
+          fi
+          zig-out/bin/webkit-to-cdp "${args[@]}" &
+          bridge_pid=$!
+          trap 'kill "$bridge_pid" 2>/dev/null || true; wait "$bridge_pid" 2>/dev/null || true' EXIT
+
+          ready=0
+          for _ in $(seq 1 30); do
+            if curl -sf "http://127.0.0.1:${CDP_PORT}/json/list" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            echo "::error::webkit-to-cdp did not expose http://127.0.0.1:${CDP_PORT}/json/list within 30s"
+            exit 1
+          fi
+
+          node tests/conformance/run-conformance.mjs --port "$CDP_PORT" --validate-schema

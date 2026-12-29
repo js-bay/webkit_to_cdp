@@ -29,6 +29,12 @@ jobs:
       - name: Run Zig tests (Debug, Linux)
         if: runner.os == 'Linux'
         run: zig build test --summary all
+      - name: Run fuzz seed tests (Linux)
+        if: runner.os == 'Linux'
+        run: zig build fuzz --summary all
+      - name: Run state_tcas model exploration and TLA+/ITF replay tests (Linux)
+        if: runner.os == 'Linux'
+        run: zig build test-state-tcas -Dstate-tcas=true --summary all
       - name: Build CLI (ReleaseSafe)
         run: zig build -Doptimize=ReleaseSafe
       - name: Run schema and conformance unit tests

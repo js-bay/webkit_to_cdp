@@ -1,0 +1,61 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "description": "Negative counterexample trace confirming normal commands are rejected once Bridge.detach has detached the session."
+  },
+  "vars": [
+    "state",
+    "active_sessions",
+    "did_close",
+    "bp_state",
+    "cleanup_failed",
+    "remove_replies",
+    "disable_pending"
+  ],
+  "states": [
+    {
+      "#meta": { "index": 0 },
+      "action": "init",
+      "state": "disconnected",
+      "active_sessions": 0,
+      "did_close": 0,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 1 },
+      "action": "open_session",
+      "state": "attached",
+      "active_sessions": 1,
+      "did_close": 0,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 2 },
+      "action": "explicit_detach",
+      "state": "detached",
+      "active_sessions": 0,
+      "did_close": 1,
+      "bp_state": "none",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    },
+    {
+      "#meta": { "index": 3 },
+      "action": "set_url_bp",
+      "state": "detached",
+      "active_sessions": 0,
+      "did_close": 1,
+      "bp_state": "pending_init",
+      "cleanup_failed": false,
+      "remove_replies": 0,
+      "disable_pending": false
+    }
+  ]
+}
