@@ -138,30 +138,26 @@ test "a registered remove is answered and unregistered when relay serialization 
 }
 
 test "a registered remove gets an error while the allocator remains exhausted" {
-    var reached_registered_failure = false;
-    var offset: usize = 0;
-    while (offset < 128 and !reached_registered_failure) : (offset += 1) {
-        var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
-        defer arena.deinit();
-        var failing = std.testing.FailingAllocator.init(std.testing.allocator, .{});
-        var harness = try Harness.createWithDurable(arena.allocator(), failing.allocator());
-        defer harness.deinit();
-        harness.bridge.openSession(1);
-        harness.bridge.onMessage(1, "{\"id\":51,\"method\":\"Debugger.setBreakpointByUrl\",\"params\":{\"url\":\"a.js\",\"lineNumber\":2}}");
-        try harness.replyTo(0, "{\"result\":{\"breakpointId\":\"bp-a\",\"locations\":[{\"scriptId\":\"8\",\"lineNumber\":2,\"columnNumber\":0}]}}");
-        harness.frontend.capture_allocation_failures = true;
-        failing.fail_index = failing.alloc_index + offset;
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var failing = std.testing.FailingAllocator.init(std.testing.allocator, .{});
+    var harness = try Harness.createWithDurable(arena.allocator(), failing.allocator());
+    defer harness.deinit();
+    harness.bridge.openSession(1);
+    harness.bridge.onMessage(1, "{\"id\":51,\"method\":\"Debugger.setBreakpointByUrl\",\"params\":{\"url\":\"a.js\",\"lineNumber\":2}}");
+    try harness.replyTo(0, "{\"result\":{\"breakpointId\":\"bp-a\",\"locations\":[{\"scriptId\":\"8\",\"lineNumber\":2,\"columnNumber\":0}]}}");
+    harness.frontend.capture_allocation_failures = true;
+    const saved_frontend_allocator = harness.frontend.allocator;
+    harness.frontend.allocator = std.testing.failing_allocator;
+    defer harness.frontend.allocator = saved_frontend_allocator;
+    cdp.test_request_allocation_failure = .serialized_request;
+    defer cdp.test_request_allocation_failure = null;
 
-        harness.bridge.onMessage(1, "{\"id\":52,\"method\":\"Debugger.removeBreakpoint\",\"params\":{\"breakpointId\":\"bp-a\"}}");
-        if (!failing.has_induced_failure) continue;
-        const text = harness.frontend.allocation_failure_message[0..harness.frontend.allocation_failure_message_len];
-        if (std.mem.indexOf(u8, text, "Could not prepare breakpoint removal request") != null) {
-            try std.testing.expectEqual(@as(usize, 0), harness.pendingCount());
-            try std.testing.expectEqual(@as(usize, 1), (try harness.relay.commands(arena.allocator())).items.len);
-            reached_registered_failure = true;
-        }
-    }
-    try std.testing.expect(reached_registered_failure);
+    harness.bridge.onMessage(1, "{\"id\":52,\"method\":\"Debugger.removeBreakpoint\",\"params\":{\"breakpointId\":\"bp-a\"}}");
+    const text = harness.frontend.allocation_failure_message[0..harness.frontend.allocation_failure_message_len];
+    try std.testing.expect(std.mem.indexOf(u8, text, "Could not prepare breakpoint removal request") != null);
+    try std.testing.expectEqual(@as(usize, 0), harness.pendingCount());
+    try std.testing.expectEqual(@as(usize, 1), (try harness.relay.commands(arena.allocator())).items.len);
 }
 
 test "URL breakpoint removal reports an alias failure that arrives last" {
