@@ -126,6 +126,15 @@ async function startMockCdpServer(faults = {}) {
         description: String(val),
       };
     }
+    if (typeof val === "bigint") {
+      return { type: "bigint", unserializableValue: `${val}n`, description: `${val}n` };
+    }
+    if (typeof val === "number") {
+      if (Object.is(val, -0)) return { type: "number", unserializableValue: "-0", description: "-0" };
+      if (Number.isNaN(val)) return { type: "number", unserializableValue: "NaN", description: "NaN" };
+      if (val === Infinity) return { type: "number", unserializableValue: "Infinity", description: "Infinity" };
+      if (val === -Infinity) return { type: "number", unserializableValue: "-Infinity", description: "-Infinity" };
+    }
     return { type: typeof val, value: val };
   }
 
@@ -613,12 +622,11 @@ test("V8 shim executes curated upstream V8 tests against mock CDP server", async
         "v8/debugger/set-breakpoint-before-enabling.js",
         "v8/debugger/set-blackbox-patterns.js",
         "v8/runtime/release-object.js",
-        "v8/runtime/evaluate-unserializable.js",
       ],
     });
     assert.equal(summary.failed, 0, JSON.stringify(summary.results.filter((r) => r.status === "failed")));
-    assert.equal(summary.passed, 4);
-    assert.equal(summary.skipped, 5);
+    assert.equal(summary.passed, 5);
+    assert.equal(summary.skipped, 4);
 
     const roundTrip = summary.results.find((r) => r.name === "v8/debugger/basic-round-trip.js");
     assert.ok(roundTrip.logs.some((l) => l.includes("evaluate result: 3")));
@@ -721,6 +729,65 @@ test("V8 semantic assertions fail when runtime returns wrong value or misses pau
         logs: ['{ result : { result : { type : "string", value : "wrong" } } }'],
       }),
     /snape kills dumbledore/,
+  );
+  const formatUnserializableReply = (type, unserializableValue, extra = "") =>
+    `{\n    result : {\n        result : {\n            type : ${JSON.stringify(type)}\n            unserializableValue : ${JSON.stringify(unserializableValue)}\n${extra}        }\n    }\n}`;
+  assert.throws(
+    () =>
+      V8_TEST_ASSERTIONS["v8/runtime/evaluate-unserializable.js"]({
+        pauseCount: 0,
+        logs: [
+          "-0",
+          formatUnserializableReply("number", "-0"),
+          "NaN",
+          formatUnserializableReply("number", "Infinity"),
+          "Infinity",
+          formatUnserializableReply("number", "NaN"),
+          "-Infinity",
+          formatUnserializableReply("number", "-Infinity"),
+          "1n",
+          formatUnserializableReply("bigint", "1n"),
+        ],
+      }),
+    /NaN expected unserializableValue "NaN", got "Infinity"/,
+  );
+  assert.throws(
+    () =>
+      V8_TEST_ASSERTIONS["v8/runtime/evaluate-unserializable.js"]({
+        pauseCount: 0,
+        logs: [
+          "-0",
+          '{\n    result : {\n        exceptionDetails : {\n            exception : {\n                type : "number"\n                unserializableValue : "-0"\n            }\n        }\n    }\n}',
+          "NaN",
+          formatUnserializableReply("number", "NaN"),
+          "Infinity",
+          formatUnserializableReply("number", "Infinity"),
+          "-Infinity",
+          formatUnserializableReply("number", "-Infinity"),
+          "1n",
+          formatUnserializableReply("bigint", "1n"),
+        ],
+      }),
+    /unexpectedly set exceptionDetails/,
+  );
+  assert.throws(
+    () =>
+      V8_TEST_ASSERTIONS["v8/runtime/evaluate-unserializable.js"]({
+        pauseCount: 0,
+        logs: [
+          "-0",
+          formatUnserializableReply("number", "-0", "            value : 0\n"),
+          "NaN",
+          formatUnserializableReply("number", "NaN"),
+          "Infinity",
+          formatUnserializableReply("number", "Infinity"),
+          "-Infinity",
+          formatUnserializableReply("number", "-Infinity"),
+          "1n",
+          formatUnserializableReply("bigint", "1n"),
+        ],
+      }),
+    /must omit value/,
   );
 });
 

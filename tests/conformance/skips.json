@@ -1,12 +1,8 @@
 {
   "skips": [
     {
-      "name": "v8/runtime/evaluate-unserializable.js",
-      "reason": "JSC remote inspector serializes special numeric values differently from V8 unserializableValue fields (NaN/Infinity/-0)."
-    },
-    {
       "name": "v8/debugger/set-blackbox-patterns.js",
-      "reason": "Verified on iOS 27.3 Simulator JSC: Debugger.setShouldBlackboxURL accepts invalid regex patterns (e.g. \"foo([\") without returning an error, so message.error.message throws at line 42. Pause-skipping coverage lives in contract/blackbox-patterns-pause."
+      "reason": "Verified on iOS 27.3 Simulator JSC: Debugger.setShouldBlackboxURL accepts invalid regex patterns (e.g. \"foo([\") without returning an error, so message.error.message throws at line 42; when valid patterns are sent directly, JSC skips baz.js and foo.js as expected but exits the eval on the 6th stepInto instead of pausing a 6th time. Pause-skipping coverage lives in contract/blackbox-patterns-pause."
     },
     {
       "name": "v8/debugger/set-breakpoint-before-enabling.js",

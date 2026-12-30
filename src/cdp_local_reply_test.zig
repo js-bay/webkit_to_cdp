@@ -388,3 +388,104 @@ test "blackbox cleanup runs when an unrelated relay write finishes" {
     try expectResult(&h, 2);
     try expectBlackbox(&h, 3, "vendor", false);
 }
+
+test "evaluate replies normalize JSC unserializable numbers and bigint to unserializableValue" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var h = try Harness.create(arena.allocator());
+    defer h.deinit();
+    h.bridge.openSession(1);
+
+    const cases = [_]struct {
+        id: i64,
+        relay_reply: []const u8,
+        expected_unserializable: ?[]const u8,
+        expect_value_present: bool = false,
+        thrown: bool = false,
+    }{
+        .{ .id = 1, .relay_reply = "{\"result\":{\"result\":{\"type\":\"number\",\"value\":0,\"description\":\"-0\"}}}", .expected_unserializable = "-0" },
+        .{ .id = 2, .relay_reply = "{\"result\":{\"result\":{\"type\":\"number\",\"value\":null,\"description\":\"NaN\"}}}", .expected_unserializable = "NaN" },
+        .{ .id = 3, .relay_reply = "{\"result\":{\"result\":{\"type\":\"number\",\"value\":null,\"description\":\"Infinity\"}}}", .expected_unserializable = "Infinity" },
+        .{ .id = 4, .relay_reply = "{\"result\":{\"result\":{\"type\":\"number\",\"value\":null,\"description\":\"-Infinity\"}}}", .expected_unserializable = "-Infinity" },
+        .{ .id = 5, .relay_reply = "{\"result\":{\"result\":{\"type\":\"bigint\",\"description\":\"1n\"}}}", .expected_unserializable = "1n" },
+        .{ .id = 6, .relay_reply = "{\"result\":{\"result\":{\"type\":\"bigint\",\"description\":\"0n\"}}}", .expected_unserializable = "0n" },
+        .{ .id = 7, .relay_reply = "{\"result\":{\"result\":{\"type\":\"bigint\",\"description\":\"-42n\"}}}", .expected_unserializable = "-42n" },
+        .{ .id = 8, .relay_reply = "{\"result\":{\"result\":{\"type\":\"number\",\"value\":0,\"description\":\"0\"}}}", .expected_unserializable = null, .expect_value_present = true },
+        .{ .id = 9, .relay_reply = "{\"result\":{\"result\":{\"type\":\"number\",\"value\":null,\"description\":\"NaN\"},\"wasThrown\":true}}", .expected_unserializable = "NaN", .thrown = true },
+        .{ .id = 10, .relay_reply = "{\"result\":{\"result\":{\"type\":\"number\",\"unserializableValue\":\"-Infinity\",\"description\":\"NaN\"}}}", .expected_unserializable = "-Infinity" },
+        .{ .id = 11, .relay_reply = "{\"result\":{\"result\":{\"type\":\"bigint\",\"value\":\"raw\",\"description\":\"123\"}}}", .expected_unserializable = null, .expect_value_present = true },
+        .{ .id = 12, .relay_reply = "{\"result\":{\"result\":{\"type\":\"bigint\",\"value\":\"raw\",\"description\":\"1n...\"}}}", .expected_unserializable = null, .expect_value_present = true },
+        .{ .id = 13, .relay_reply = "{\"result\":{\"result\":{\"type\":\"bigint\",\"value\":\"raw\",\"description\":\"-0n\"}}}", .expected_unserializable = null, .expect_value_present = true },
+        .{ .id = 14, .relay_reply = "{\"result\":{\"result\":{\"type\":\"bigint\",\"value\":\"raw\",\"description\":\"01n\"}}}", .expected_unserializable = null, .expect_value_present = true },
+    };
+
+    for (cases, 0..) |case, idx| {
+        const req = try std.fmt.allocPrint(h.allocator, "{{\"id\":{d},\"method\":\"Runtime.evaluate\",\"params\":{{\"expression\":\"x\"}}}}", .{case.id});
+        h.bridge.onMessage(1, req);
+        try h.replyTo(idx, case.relay_reply);
+        const raw = h.frontend.sent.items[idx].json;
+        const parsed = (try std.json.parseFromSlice(std.json.Value, h.allocator, raw, .{})).value.object;
+        const result = parsed.get("result").?.object;
+        const remote = result.get("result").?.object;
+        if (case.expected_unserializable) |want| {
+            try std.testing.expectEqualStrings(want, remote.get("unserializableValue").?.string);
+            try std.testing.expect(remote.get("value") == null);
+        } else {
+            try std.testing.expect(remote.get("unserializableValue") == null);
+            try std.testing.expectEqual(case.expect_value_present, remote.get("value") != null);
+        }
+        if (case.thrown) {
+            const exception = result.get("exceptionDetails").?.object.get("exception").?.object;
+            try std.testing.expectEqualStrings("NaN", exception.get("unserializableValue").?.string);
+            try std.testing.expect(exception.get("value") == null);
+        }
+    }
+}
+
+test "getProperties normalizes unserializable values on direct and merged scope paths" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    var h = try Harness.create(arena.allocator());
+    defer h.deinit();
+    h.bridge.openSession(1);
+
+    // Direct Runtime.getProperties path.
+    h.bridge.onMessage(1, "{\"id\":101,\"method\":\"Runtime.getProperties\",\"params\":{\"objectId\":\"obj-1\"}}");
+    const direct_cmds = try h.relay.commands(arena.allocator());
+    const direct_id = (try std.json.parseFromSlice(std.json.Value, arena.allocator(), direct_cmds.items[0], .{})).value.object.get("id").?.integer;
+    h.bridge.deliver(try std.fmt.allocPrint(
+        arena.allocator(),
+        "{{\"id\":{d},\"result\":{{\"properties\":[{{\"name\":\"n\",\"value\":{{\"type\":\"number\",\"value\":null,\"description\":\"NaN\"}}}}]}}}}",
+        .{direct_id},
+    ));
+    const direct_reply = (try h.frontend.replyFor(arena.allocator(), 101)) orelse return error.MissingReply;
+    const direct_val = direct_reply.object.get("result").?.object.get("result").?.array.items[0].object.get("value").?.object;
+    try std.testing.expectEqualStrings("NaN", direct_val.get("unserializableValue").?.string);
+    try std.testing.expect(direct_val.get("value") == null);
+
+    // Merged scope Runtime.getProperties path.
+    h.bridge.recordScopeMerge("local-u", "block-u");
+    h.bridge.onMessage(1, "{\"id\":102,\"method\":\"Runtime.getProperties\",\"params\":{\"objectId\":\"local-u\"}}");
+    const merge_cmds = try h.relay.commands(arena.allocator());
+    const m1 = (try std.json.parseFromSlice(std.json.Value, arena.allocator(), merge_cmds.items[1], .{})).value.object.get("id").?.integer;
+    const m2 = (try std.json.parseFromSlice(std.json.Value, arena.allocator(), merge_cmds.items[2], .{})).value.object.get("id").?.integer;
+    h.bridge.deliver(try std.fmt.allocPrint(
+        arena.allocator(),
+        "{{\"id\":{d},\"result\":{{\"properties\":[{{\"name\":\"negZero\",\"value\":{{\"type\":\"number\",\"value\":0,\"description\":\"-0\"}}}}]}}}}",
+        .{m1},
+    ));
+    h.bridge.deliver(try std.fmt.allocPrint(
+        arena.allocator(),
+        "{{\"id\":{d},\"result\":{{\"properties\":[{{\"name\":\"big\",\"value\":{{\"type\":\"bigint\",\"description\":\"9n\"}}}}]}}}}",
+        .{m2},
+    ));
+    const merged_reply = (try h.frontend.replyFor(arena.allocator(), 102)) orelse return error.MissingReply;
+    const merged_items = merged_reply.object.get("result").?.object.get("result").?.array.items;
+    try std.testing.expectEqual(@as(usize, 2), merged_items.len);
+    const neg_zero = merged_items[0].object.get("value").?.object;
+    try std.testing.expectEqualStrings("-0", neg_zero.get("unserializableValue").?.string);
+    try std.testing.expect(neg_zero.get("value") == null);
+    const big = merged_items[1].object.get("value").?.object;
+    try std.testing.expectEqualStrings("9n", big.get("unserializableValue").?.string);
+    try std.testing.expect(big.get("value") == null);
+}

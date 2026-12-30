@@ -178,7 +178,45 @@ pub fn normalizePropertyDescriptors(allocator: Allocator, descriptors: *std.json
         // CDP 1.3 requires enumerable and configurable booleans on every PropertyDescriptor.
         if (item.object.get("enumerable") == null) try item.object.put(allocator, "enumerable", .{ .bool = false });
         if (item.object.get("configurable") == null) try item.object.put(allocator, "configurable", .{ .bool = false });
+        if (item.object.getPtr("value")) |value| {
+            if (value.* == .object) normalizeRemoteObject(allocator, &value.object);
+        }
     }
+}
+
+fn isCanonicalBigIntDescription(description: []const u8) bool {
+    if (description.len < 2 or description[description.len - 1] != 'n') return false;
+    var digits = description[0 .. description.len - 1];
+    const negative = digits[0] == '-';
+    if (negative) digits = digits[1..];
+    if (digits.len == 0) return false;
+    if (digits[0] == '0') return !negative and digits.len == 1;
+    for (digits) |ch| {
+        if (ch < '0' or ch > '9') return false;
+    }
+    return true;
+}
+
+fn isUnserializableRemoteObject(object_type: []const u8, description: []const u8) bool {
+    if (std.mem.eql(u8, object_type, "number")) {
+        return std.mem.eql(u8, description, "NaN") or
+            std.mem.eql(u8, description, "Infinity") or
+            std.mem.eql(u8, description, "-Infinity") or
+            std.mem.eql(u8, description, "-0");
+    }
+    return std.mem.eql(u8, object_type, "bigint") and isCanonicalBigIntDescription(description);
+}
+
+fn normalizeRemoteObject(allocator: Allocator, remote: *std.json.ObjectMap) void {
+    if (remote.get("unserializableValue") != null) return;
+    const type_val = remote.get("type") orelse return;
+    if (type_val != .string) return;
+    const desc_val = remote.get("description") orelse return;
+    if (desc_val != .string) return;
+    if (!isUnserializableRemoteObject(type_val.string, desc_val.string)) return;
+    // Insert unserializableValue before dropping value so OOM never discards the original field.
+    remote.put(allocator, "unserializableValue", .{ .string = desc_val.string }) catch return;
+    _ = remote.swapRemove("value");
 }
 
 pub fn postProcessReply(allocator: Allocator, object: std.json.ObjectMap, kind: types.MethodKind) !std.json.ObjectMap {
@@ -193,6 +231,9 @@ pub fn postProcessReply(allocator: Allocator, object: std.json.ObjectMap, kind: 
         },
         .evaluate, .evaluate_on_call_frame, .call_function_on => {
             if (kind == .evaluate) result.put(allocator, "executionContextId", .{ .integer = 1 }) catch {};
+            if (result.getPtr("result")) |remote| {
+                if (remote.* == .object) normalizeRemoteObject(allocator, &remote.object);
+            }
             const thrown = switch (result.get("wasThrown") orelse std.json.Value{ .bool = false }) {
                 .bool => |flag| flag,
                 else => false,

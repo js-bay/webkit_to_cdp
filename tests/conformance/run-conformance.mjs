@@ -136,6 +136,71 @@ export const V8_TEST_ASSERTIONS = {
       `Expected no exceptionDetails, got: ${joined}`,
     );
   },
+  "v8/runtime/evaluate-unserializable.js": ({ logs }) => {
+    const parseFormattedObject = (text) => {
+      const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+      assert.equal(lines[0], "{", `Expected formatted object start, got: ${text}`);
+      const root = {};
+      const stack = [root];
+      for (let i = 1; i < lines.length; i += 1) {
+        const line = lines[i];
+        if (line === "}") {
+          stack.pop();
+          continue;
+        }
+        const match = /^([A-Za-z0-9_]+)\s*:\s*(.+)$/.exec(line);
+        assert.ok(match, `Unexpected formatted log line ${JSON.stringify(line)} in:\n${text}`);
+        const [, key, rawVal] = match;
+        const target = stack[stack.length - 1];
+        if (rawVal === "{") {
+          const child = {};
+          target[key] = child;
+          stack.push(child);
+        } else if (rawVal === "{}") {
+          target[key] = {};
+        } else if (rawVal === "[]") {
+          target[key] = [];
+        } else {
+          target[key] = JSON.parse(rawVal);
+        }
+      }
+      assert.equal(stack.length, 0, `Unterminated formatted object:\n${text}`);
+      return root;
+    };
+
+    const expected = [
+      ["-0", "number"],
+      ["NaN", "number"],
+      ["Infinity", "number"],
+      ["-Infinity", "number"],
+      ["1n", "bigint"],
+    ];
+    for (const [expr, expectedType] of expected) {
+      const idx = logs.indexOf(expr);
+      assert.notEqual(idx, -1, `Missing expression log ${JSON.stringify(expr)}`);
+      assert.ok(idx + 1 < logs.length, `Missing reply log after ${JSON.stringify(expr)}`);
+      const reply = parseFormattedObject(logs[idx + 1]);
+      assert.equal(reply.error, undefined, `${expr} returned error: ${logs[idx + 1]}`);
+      assert.equal(
+        reply.result?.exceptionDetails,
+        undefined,
+        `${expr} unexpectedly set exceptionDetails: ${logs[idx + 1]}`,
+      );
+      const remote = reply.result?.result;
+      assert.ok(remote && typeof remote === "object", `${expr} missing result.result: ${logs[idx + 1]}`);
+      assert.equal(remote.type, expectedType, `${expr} expected type ${expectedType}, got ${remote.type}`);
+      assert.equal(
+        remote.unserializableValue,
+        expr,
+        `${expr} expected unserializableValue ${JSON.stringify(expr)}, got ${JSON.stringify(remote.unserializableValue)}`,
+      );
+      assert.equal(
+        Object.hasOwn(remote, "value"),
+        false,
+        `${expr} must omit value when unserializableValue is set: ${logs[idx + 1]}`,
+      );
+    }
+  },
 };
 
 export function loadSkipManifest(skipsPath = DEFAULT_SKIPS_PATH) {
