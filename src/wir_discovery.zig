@@ -46,13 +46,29 @@ pub fn attachWith(client: anytype, application_name: ?[]const u8, target_name: ?
         candidates.deinit(client.allocator);
     }
 
+    var next_retry = deadlineFrom(client.nowMs(), connected_apps_retry_interval_ms);
     while (candidates.items.len == 0) {
         if (client.isClosed()) return error.Closed;
-        if (client.nowMs() >= deadline) return error.DiscoveryTimeout;
-        var message = (try client.next(remaining(client, deadline))) orelse {
-            return if (client.isClosed()) error.Closed else error.DiscoveryTimeout;
+        const now = client.nowMs();
+        if (now >= deadline) return error.DiscoveryTimeout;
+        if (now >= next_retry) {
+            try requestConnectedApplications(client);
+            next_retry = deadlineFrom(now, connected_apps_retry_interval_ms);
+        }
+        const chunk_deadline = @min(deadline, next_retry);
+        var message = (try client.next(remaining(client, chunk_deadline))) orelse {
+            if (client.isClosed()) return error.Closed;
+            if (client.nowMs() >= deadline) return error.DiscoveryTimeout;
+            continue;
         };
         defer message.deinit(client.allocator);
+        if (std.mem.eql(u8, message.name, "_rpc_applicationConnected:") or
+            std.mem.eql(u8, message.name, "_rpc_applicationUpdated:"))
+        {
+            try requestConnectedApplications(client);
+            next_retry = deadlineFrom(client.nowMs(), connected_apps_retry_interval_ms);
+            continue;
+        }
         if (!std.mem.eql(u8, message.name, "_rpc_reportConnectedApplicationList:")) continue;
         try match.collectApplications(client.allocator, &candidates, message.info, application_name);
     }

@@ -88,6 +88,7 @@ async function startMockCdpServer(faults = {}) {
   let detached = false;
   let resumeWaiter = null;
   let pausedLocals = {};
+  let blackboxPauseStep = 0;
 
   function resetSessionState() {
     debuggerEnabled = false;
@@ -96,6 +97,7 @@ async function startMockCdpServer(faults = {}) {
     detached = false;
     resumeWaiter = null;
     pausedLocals = {};
+    blackboxPauseStep = 0;
     breakpoints.clear();
   }
 
@@ -132,11 +134,11 @@ async function startMockCdpServer(faults = {}) {
     return m ? m[1] : "";
   }
 
-  function makeFrame(url, locals = {}, fnName = "") {
+  function makeFrame(url, locals = {}, fnName = "", lineNumber = 0) {
     return {
       callFrameId: "frame-0",
       functionName: fnName,
-      location: { scriptId: "1", lineNumber: 0, columnNumber: 0 },
+      location: { scriptId: "1", lineNumber, columnNumber: 0 },
       url,
       scopeChain: [
         { type: "local", object: { type: "object", objectId: "scope-local" } },
@@ -231,11 +233,36 @@ async function startMockCdpServer(faults = {}) {
       return reply({});
     }
     if (method === "Debugger.resume") {
+      blackboxPauseStep = 0;
       sendJson(socket, { method: "Debugger.resumed" });
       if (resumeWaiter) {
         const done = resumeWaiter;
         resumeWaiter = null;
         done();
+      }
+      return reply({});
+    }
+    if (method === "Debugger.stepOver") {
+      if (blackboxPauseStep === 1) {
+        blackboxPauseStep = 2;
+        const frame = makeFrame("user-app.js", {}, "__bbUser", 2);
+        const { __locals, ...rest } = frame;
+        sendJson(socket, {
+          method: "Debugger.paused",
+          params: { callFrames: [rest], reason: "step", hitBreakpoints: [] },
+        });
+      }
+      return reply({});
+    }
+    if (method === "Debugger.stepInto") {
+      if (blackboxPauseStep === 2) {
+        blackboxPauseStep = 3;
+        const frame = makeFrame("user-app.js", {}, "callback", 2);
+        const { __locals, ...rest } = frame;
+        sendJson(socket, {
+          method: "Debugger.paused",
+          params: { callFrames: [rest], reason: "step", hitBreakpoints: [] },
+        });
       }
       return reply({});
     }
@@ -332,7 +359,8 @@ async function startMockCdpServer(faults = {}) {
           await pauseAndWait(socket, "other", [makeFrame("scope.js", {}, "__confScopeInner")]);
         }
         if (/^\s*__bbUser\(/.test(expr)) {
-          await pauseAndWait(socket, "other", [makeFrame("user-app.js", {}, "__bbUser")]);
+          blackboxPauseStep = 1;
+          await pauseAndWait(socket, "other", [makeFrame("user-app.js", {}, "__bbUser", 1)]);
         }
         if (/^\s*foo3\(\)/.test(expr)) {
           await pauseAndWait(socket, "other", [

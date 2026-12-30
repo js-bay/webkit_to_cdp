@@ -326,3 +326,27 @@ test "strict discovery and attachWith report Closed when relay disconnects befor
     var attach_relay = FakeRelay{ .allocator = std.testing.allocator, .events = &events };
     try std.testing.expectError(error.Closed, discovery.attachWith(&attach_relay, "demo", null, 50));
 }
+
+test "attachWith refreshes application list after applicationConnected notification" {
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const initial_apps = [_]plist.Entry{try h.appRecord(allocator, "PID:10", "other")};
+    const updated_apps = [_]plist.Entry{
+        try h.appRecord(allocator, "PID:10", "other"),
+        try h.appRecord(allocator, "PID:42", "demo"),
+    };
+    const pages = [_]plist.Entry{try h.jsPage(allocator, "1", "runtime")};
+    const events = [_]FakeEvent{
+        .{ .name = "_rpc_reportConnectedApplicationList:", .info = try h.appSnapshot(allocator, &initial_apps), .asynchronous_after_selector = "_rpc_getConnectedApplications:" },
+        .{ .name = "_rpc_applicationConnected:", .info = .{ .dict = &.{} }, .asynchronous_after_selector = "_rpc_getConnectedApplications:" },
+        .{ .name = "_rpc_reportConnectedApplicationList:", .info = try h.appSnapshot(allocator, &updated_apps), .respond_to_selector = "_rpc_getConnectedApplications:", .respond_after_selector_count = 2 },
+        .{ .name = "_rpc_applicationSentListing:", .info = try h.listingInfo(allocator, "PID:42", .{ .dict = &pages }), .respond_to_selector = "_rpc_forwardGetListing:", .respond_to_application = "PID:42" },
+    };
+    var relay = FakeRelay{ .allocator = std.testing.allocator, .events = &events, .strict_request_responses = true, .simulate_wait = true };
+    var target = try discovery.attachWith(&relay, "demo", "runtime", 2_000);
+    defer target.deinit(relay.allocator);
+    try std.testing.expectEqualStrings("PID:42", target.application);
+    try std.testing.expectEqual(@as(i64, 1), target.page);
+    try std.testing.expectEqual(@as(usize, 2), h.countSentSelector(&relay, "_rpc_getConnectedApplications:"));
+}

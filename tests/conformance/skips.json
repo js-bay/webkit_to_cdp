@@ -5,12 +5,8 @@
       "reason": "JSC remote inspector serializes special numeric values differently from V8 unserializableValue fields (NaN/Infinity/-0)."
     },
     {
-      "name": "contract/blackbox-patterns-pause",
-      "reason": "Pending Simulator verification that JSC steps past a blackboxed library into the user callback. The active contract checks command acceptance."
-    },
-    {
       "name": "v8/debugger/set-blackbox-patterns.js",
-      "reason": "Pending Simulator verification of JSC invalid-regex errors and the V8 stepping sequence across blackboxed frames."
+      "reason": "Verified on iOS 27.3 Simulator JSC: Debugger.setShouldBlackboxURL accepts invalid regex patterns (e.g. \"foo([\") without returning an error, so message.error.message throws at line 42. Pause-skipping coverage lives in contract/blackbox-patterns-pause."
     },
     {
       "name": "v8/debugger/set-breakpoint-before-enabling.js",

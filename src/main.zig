@@ -173,7 +173,7 @@ fn parseRequestTimeout(value: []const u8) !u64 {
 fn validOptions(options: Options) bool {
     if (options.strict_target and (options.application == null or options.target == null)) return false;
     if (!options.discover_only) return true;
-    return options.application != null and options.target != null and !options.probe and !options.trace and !options.strict_target;
+    return options.application != null and options.target != null and !options.probe and !options.trace;
 }
 
 fn discoveryStatus(err: anyerror) []const u8 {
@@ -219,6 +219,7 @@ test "discovery-only options require exact selectors and reject payload tracing"
     try std.testing.expect(parsed.discover_only);
     try std.testing.expect(validOptions(parsed));
     try std.testing.expect(validOptions(.{ .discover_only = true, .application = "app", .target = "runtime" }));
+    try std.testing.expect(validOptions(.{ .discover_only = true, .strict_target = true, .application = "app", .target = "runtime" }));
     try std.testing.expect(!validOptions(.{ .discover_only = true, .application = "app" }));
     try std.testing.expect(!validOptions(.{ .discover_only = true, .application = "app", .target = "runtime", .trace = true }));
     try std.testing.expect(!validOptions(.{ .discover_only = true, .application = "app", .target = "runtime", .probe = true }));
